@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gia phả dòng họ</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#8c1c13">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--do:#8c1c13;--vang:#c99a2e;--nen:#fbf6ea;--the:#fff;--chu:#2b1d12;--mo:#75665a;--vien:#e6d8b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--nen);color:var(--chu);font:18px/1.45 "Segoe UI",system-ui,sans-serif;padding-bottom:84px}
+header{background:var(--do);color:#ffe9b0;text-align:center;padding:14px 12px}
+header h1{margin:0;font-size:22px}header div{font-size:15px;opacity:.9}
+main{max-width:760px;margin:auto;padding:12px}
+h2{font-size:19px;color:var(--do);margin:18px 0 8px}
+.the{display:block;width:100%;text-align:left;background:var(--the);border:1px solid var(--vien);border-radius:14px;padding:12px 14px;margin:8px 0;font:inherit;color:inherit}
+button.the,.nut{cursor:pointer}
+.the small,.mo{color:var(--mo);font-size:15px}
+.hang{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.con{background:var(--do);color:#ffe9b0;border-radius:10px;padding:6px 10px;font-size:15px;white-space:nowrap}
+.nut{background:var(--do);color:#fff;border:0;border-radius:12px;padding:12px 16px;font:inherit;margin:4px 4px 4px 0}
+.nut.phu{background:#fff;color:var(--do);border:2px solid var(--do)}
+input,select,textarea{width:100%;font:inherit;padding:12px;border:2px solid var(--vien);border-radius:12px;margin:4px 0;background:#fff}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--vien);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;font:15px "Segoe UI",sans-serif;padding:8px 2px;color:var(--mo)}
+nav button b{display:block;font-size:24px;font-weight:400}
+nav button.chon{color:var(--do);font-weight:700}
+#khung{overflow:auto;border:1px solid var(--vien);border-radius:14px;background:#fffdf6;height:calc(100vh - 290px);min-height:360px;touch-action:pan-x pan-y}
+.o{position:absolute;width:112px;height:66px;border:1.5px solid var(--vang);border-radius:10px;background:#fff;font:14px/1.25 "Segoe UI",sans-serif;padding:3px 4px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;color:var(--chu)}
+.o.nu{background:#fff3f1}.o.sang{background:#ffe08a;border:3px solid var(--do)}
+.o i{font-style:normal;font-size:11px;color:var(--mo)}
+.mo-rong{position:absolute;width:34px;height:24px;border-radius:12px;border:1px solid var(--do);background:#fff;color:var(--do);font-size:13px;padding:0}
+svg{position:absolute;left:0;top:0;pointer-events:none}
+#nen-mo{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:5}
+#ngan{background:var(--nen);width:100%;max-width:760px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
+.chip{display:inline-block;background:#fff;border:1.5px solid var(--vang);border-radius:20px;padding:8px 12px;margin:3px;font:inherit;font-size:16px;cursor:pointer;color:var(--chu)}
+@page{size:A3 landscape;margin:8mm}
+@media print{header,nav,.cong-cu,#nen-mo,.mo-rong{display:none!important}body{padding:0;background:#fff}main{max-width:none;padding:0}#khung{overflow:visible;height:auto;border:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><h1 id="ten-app">GIA PHẢ DÒNG HỌ</h1><div id="phu-de"></div></header>
+<main id="trang"></main>
+<nav id="nav"></nav>
+<div id="nen-mo"><div id="ngan"></div></div>
+<script src="config.js"></script>
+<script>
+let GOC=[];
+// ---- Âm lịch (thuật toán Hồ Ngọc Đức, múi giờ +7) ----
+const INT=Math.floor,PI=Math.PI,TZ=7;
+function jd(d,m,y){const a=INT((14-m)/12),yy=y+4800-a,mm=m+12*a-3;return d+INT((153*mm+2)/5)+365*yy+INT(yy/4)-INT(yy/100)+INT(yy/400)-32045}
+function ngayTuJd(j){const a=j+32044,b=INT((4*a+3)/146097),c=a-INT(b*146097/4),d=INT((4*c+3)/1461),e=c-INT(1461*d/4),m=INT((5*e+2)/153);return new Date(b*100+d-4800+INT(m/10),m+2-12*INT(m/10),e-INT((153*m+2)/5)+1)}
+function soc(k){const T=k/1236.85,T2=T*T,T3=T2*T,r=PI/180;
+ let J=2415020.75933+29.53058868*k+0.0001178*T2-0.000000155*T3+0.00033*Math.sin((166.56+132.87*T-0.009173*T2)*r);
+ const M=359.2242+29.10535608*k-0.0000333*T2-0.00000347*T3,P=306.0253+385.81691806*k+0.0107306*T2+0.00001236*T3,F=21.2964+390.67050646*k-0.0016528*T2-0.00000239*T3;
+ let C=(0.1734-0.000393*T)*Math.sin(M*r)+0.0021*Math.sin(2*r*M)-0.4068*Math.sin(P*r)+0.0161*Math.sin(r*2*P)-0.0004*Math.sin(r*3*P)+0.0104*Math.sin(r*2*F)-0.0051*Math.sin(r*(M+P))-0.0074*Math.sin(r*(M-P))+0.0004*Math.sin(r*(2*F+M))-0.0004*Math.sin(r*(2*F-M))-0.0006*Math.sin(r*(2*F+P))+0.0010*Math.sin(r*(2*F-P))+0.0005*Math.sin(r*(2*P+M));
+ const dt=T<-11?0.001+0.000839*T+0.0002261*T2-0.00000845*T3-0.000000081*T*T3:-0.000278+0.000265*T+0.000262*T2;
+ return INT(J+C-dt+0.5+TZ/24)}
+function cungTN(j){const T=(j-2451545.5-TZ/24)/36525,T2=T*T,r=PI/180,M=357.52910+35999.05030*T-0.0001559*T2-0.00000048*T*T2;
+ let L=280.46645+36000.76983*T+0.0003032*T2+(1.914600-0.004817*T-0.000014*T2)*Math.sin(r*M)+(0.019993-0.000101*T)*Math.sin(r*2*M)+0.000290*Math.sin(r*3*M);
+ L*=r;L-=PI*2*INT(L/(PI*2));return INT(L/PI*6)}
+function thang11(y){const off=jd(31,12,y)-2415021,k=INT(off/29.530588853);let n=soc(k);if(cungTN(n)>=9)n=soc(k-1);return n}
+function lechNhuan(a11){const k=INT((a11-2415021.076998695)/29.530588853+0.5);let last,i=1,arc=cungTN(soc(k+i));do{last=arc;i++;arc=cungTN(soc(k+i))}while(arc!==last&&i<14);return i-1}
+function amSangDuong(d,m,y){const a11=m<11?thang11(y-1):thang11(y),b11=m<11?thang11(y):thang11(y+1),k=INT(0.5+(a11-2415021.076998695)/29.530588853);
+ let off=m-11;if(off<0)off+=12;if(b11-a11>365&&off>=lechNhuan(a11))off+=1;
+ const dau=soc(k+off),dai=soc(k+off+1)-dau;return ngayTuJd(dau+Math.min(d,dai)-1)}
+// ---- Dữ liệu ----
+const KHO='giapha';
+let S={},deXuat=[],P={},CON={};
+try{S=JSON.parse(localStorage.getItem(KHO)||'{}')||{}}catch(e){}
+const luu=()=>{try{localStorage.setItem(KHO,JSON.stringify(S))}catch(e){}};
+function napDuLieu(){
+ const d=S.du||{};GOC=d.nguoi||[];deXuat=d.deXuat||[];P={};CON={};
+ GOC.forEach(r=>P[r[0]]={id:r[0],ten:r[1],gt:r[2],doi:r[3],cha:r[4]||0,vc:r[6],ngay:r[7],ghi:r[8]});
+ Object.values(P).forEach(p=>{if(p.cha&&P[p.cha])(CON[p.cha]=CON[p.cha]||[]).push(p.id);else p.cha=0});
+ document.getElementById('ten-app').textContent=d.tenApp||'GIA PHẢ DÒNG HỌ';
+ document.getElementById('phu-de').textContent=d.phuDe||'';
+}
+const goc=()=>Object.values(P).find(p=>!p.cha);
+async function goi(q){
+ if(!window.API)throw new Error('App chưa được nối với máy chủ (thiếu địa chỉ trong config.js).');
+ let j;
+ try{j=await (await fetch(window.API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q)})).json()}
+ catch(e){throw new Error('Không nối được máy chủ. Kiểm tra mạng rồi thử lại.')}
+ if(!j.ok){const e=new Error(j.loi);e.saiMa=j.saiMa;throw e}
+ return j;
+}
+const nhan=(ma,j)=>{S={ma,du:j};luu();napDuLieu()};
+const thoat=()=>{S={};luu();napDuLieu();ngan.innerHTML='';nenMo.style.display='none';man='nha';ve()};
+let dangGui=false;
+async function lenh(q,xong){
+ if(dangGui)return;dangGui=true;document.body.style.cursor='wait';
+ try{nhan(S.ma,await goi({...q,ma:S.ma}));xong&&xong()}
+ catch(e){if(e.saiMa)thoat();alert(e.message)}
+ finally{dangGui=false;document.body.style.cursor=''}
+}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const boDau=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+function danhSachGio(){
+ const hom=new Date();hom.setHours(0,0,0,0);const ds=[];
+ Object.values(P).forEach(p=>{
+  const ten=[p.ten,...String(p.vc||'').split(';').map(s=>s.trim()).filter(Boolean)];
+  String(p.ngay||'').split(',').forEach((s,i)=>{
+   const m=s.trim().match(/^(\d{1,2})\s*[\/-]\s*(\d{1,2})/);if(!m)return;
+   const d=+m[1],t=+m[2];let y=hom.getFullYear()-1,dl;
+   do{dl=amSangDuong(d,t,y);y++}while(dl<hom);
+   ds.push({id:p.id,ten:ten[i]||p.ten,am:d+'/'+t,dl,con:Math.round((dl-hom)/864e5)});
+  });
+ });
+ return ds.sort((a,b)=>a.con-b.con);
+}
+const theGio=g=>`<button class="the" data-nguoi="${g.id}"><div class="hang"><div><b>${esc(g.ten)}</b><br><small>${g.am} âm lịch · dương lịch ${g.dl.toLocaleDateString('vi-VN')}</small></div><span class="con">${g.con?'còn '+g.con+' ngày':'HÔM NAY'}</span></div></button>`;
+// ---- Màn hình ----
+let man='nha',mo=new Set(),sang=0,ty=innerWidth<600?.75:1,daMo=false;
+const MAN={nha:['🏠','Trang chủ'],cay:['🌳','Cây'],tim:['🔍','Tìm người'],gio:['🕯️','Ngày giỗ'],duyet:['✅','Duyệt']};
+function moMacDinh(){mo=new Set(Object.values(P).filter(p=>p.doi<4).map(p=>p.id))}
+function ve(){
+ if(!S.du){nav.innerHTML='';nav.style.display='none';
+  document.getElementById('trang').innerHTML=`<div class="the"><h2 style="margin-top:0">Đăng nhập</h2><form id="f-vao"><label>Mã dòng họ<input id="f-ma" inputmode="numeric" autocomplete="current-password" type="password" required></label><button class="nut" style="width:100%">Vào xem gia phả</button></form><div id="bao" class="mo">Chưa có mã thì hỏi người quản lý gia phả.</div></div>`;
+  document.getElementById('f-vao').onsubmit=async e=>{e.preventDefault();const ma=document.getElementById('f-ma').value.trim(),bao=document.getElementById('bao');bao.textContent='Đang vào…';
+   try{nhan(ma,await goi({a:'tai',ma}));moMacDinh();ve()}catch(err){bao.textContent=err.message}};
+  return}
+ nav.style.display='flex';
+ nav.innerHTML=Object.entries(MAN).filter(([k])=>k!=='duyet'||S.du.vai==='qt').map(([k,[i,t]])=>`<button data-man="${k}" class="${k===man?'chon':''}"><b>${i}</b>${t}${k==='duyet'&&deXuat.length?' ('+deXuat.length+')':''}</button>`).join('');
+ const t=document.getElementById('trang');
+ if(man==='nha'){
+  const g=danhSachGio(),n=Object.values(P);
+  t.innerHTML=`<div class="the hang"><div><b style="font-size:26px">${n.length}</b><br><small>người trong họ</small></div><div><b style="font-size:26px">${Math.max(...n.map(p=>p.doi))}</b><br><small>đời</small></div><div><b style="font-size:26px">${g.length}</b><br><small>ngày giỗ đã ghi</small></div></div>
+  <h2>Giỗ sắp tới</h2>${g.slice(0,3).map(theGio).join('')}
+  <h2>Cụ tổ</h2><button class="the" data-nguoi="${goc().id}"><b>${esc(goc().ten)}</b><br><small>${esc(goc().ghi)}${goc().ngay?' · giỗ '+esc(goc().ngay)+' âm lịch':''}</small></button>
+  <button class="nut" data-man="cay">🌳 Xem cây gia phả</button> <button class="nut phu" data-man="tim">🔍 Tìm người</button>
+  <p><button class="nut phu" data-lenh="tai">🔄 Tải lại dữ liệu</button> <button class="nut phu" data-lenh="thoat">Đăng xuất</button></p>`;
+ } else if(man==='cay'){
+  t.innerHTML=`<div class="cong-cu"><button class="nut phu" data-lenh="nho">➖ Nhỏ</button><button class="nut phu" data-lenh="to">➕ To</button><button class="nut phu" data-lenh="het">Mở hết</button><button class="nut phu" data-lenh="gon">Thu gọn</button><button class="nut" data-lenh="in">🖨️ In</button></div><div id="khung"></div><div class="mo cong-cu">Chạm vào tên để xem hồ sơ. Nút số dưới mỗi ô để mở con cháu. Vuốt để di chuyển.</div>`;
+  veCay();
+ } else if(man==='tim'){
+  t.innerHTML=`<input id="o-tim" placeholder="Gõ tên, không cần dấu" autocomplete="off"><div id="ket-qua"></div>`;
+  const loc=()=>{const q=boDau(document.getElementById('o-tim').value.trim());const ds=Object.values(P).filter(p=>boDau(p.ten+' '+p.vc).includes(q));
+   document.getElementById('ket-qua').innerHTML=`<div class="mo">${ds.length} người</div>`+ds.slice(0,60).map(p=>`<button class="the" data-nguoi="${p.id}"><b>${esc(p.ten)}</b><br><small>Đời ${p.doi}${p.cha?' · con của '+esc(P[p.cha].ten):''}</small></button>`).join('')};
+  document.getElementById('o-tim').oninput=loc;loc();
+ } else if(man==='gio'){
+  t.innerHTML=`<h2>Ngày giỗ, tính theo âm lịch</h2>`+danhSachGio().map(theGio).join('');
+ } else {
+  t.innerHTML=`<h2>Đề xuất chờ duyệt</h2><div class="mo">Bấm Duyệt thì mới vào cây.</div>`+(deXuat.length?deXuat.map(d=>`<div class="the"><b>${d.loai==='con'?'Thêm con cho ':'Sửa '}${esc(P[d.id].ten)}</b><br>${esc(d.ten)}${d.gt?' · '+esc(d.gt):''}${d.vc?' · vợ/chồng: '+esc(d.vc):''}${d.ngay?' · mất/giỗ '+esc(d.ngay):''}${d.ghi?'<br><small>'+esc(d.ghi)+'</small>':''}<br><button class="nut" data-duyet="${esc(d.ma)}">Duyệt</button><button class="nut phu" data-bo="${esc(d.ma)}">Bỏ</button></div>`).join(''):'<div class="the">Chưa có đề xuất nào.</div>');
+ }
+ window.scrollTo(0,0);
+}
+function veCay(){
+ const W=124,H=108,vt={};let x=0,sau=0;
+ const dat=(id,c)=>{const k=mo.has(id)?(CON[id]||[]):[];sau=Math.max(sau,c);let px;
+  if(!k.length){px=x;x+=W}else{k.forEach(i=>dat(i,c+1));px=(vt[k[0]].x+vt[k[k.length-1]].x)/2}
+  vt[id]={x:px,y:c*H}};
+ dat(goc().id,0);
+ const duong=new Set();for(let i=sang;i;i=P[i]&&P[i].cha)duong.add(i);
+ let net='',o='';
+ for(const [id,v] of Object.entries(vt)){
+  const p=P[id],k=CON[id]||[];
+  if(p.cha&&vt[p.cha]){const c=vt[p.cha],s=duong.has(+id);net+=`<path d="M${c.x+56} ${c.y+66}V${c.y+93}H${v.x+56}V${v.y}" fill="none" stroke="${s?'#8c1c13':'#c99a2e'}" stroke-width="${s?4:1.5}"/>`}
+  o+=`<button class="o ${p.gt==='Nữ'?'nu':''} ${duong.has(+id)?'sang':''}" style="left:${v.x}px;top:${v.y}px" data-nguoi="${id}"><b>${esc(p.ten.replace(/^Nguyễn /,'Ng. '))}</b><i>Đời ${p.doi}</i></button>`;
+  if(k.length)o+=`<button class="mo-rong" style="left:${v.x+39}px;top:${v.y+68}px" data-mo="${id}">${mo.has(+id)?'−':'+'+k.length}</button>`;
+ }
+ const kh=document.getElementById('khung'),cu=[kh.scrollLeft,kh.scrollTop],w=x,h=(sau+1)*H;
+ kh.innerHTML=`<div style="width:${w*ty+20}px;height:${h*ty+20}px;position:relative;overflow:hidden"><div style="position:absolute;left:10px;top:10px;width:${w}px;height:${h}px;transform:scale(${ty});transform-origin:0 0"><svg width="${w}" height="${h}">${net}</svg>${o}</div></div>`;
+ if(daMo){kh.scrollLeft=cu[0];kh.scrollTop=cu[1]}
+ const muc=vt[sang]||(!daMo&&vt[goc().id]);
+ if(muc){kh.scrollLeft=(muc.x+56)*ty-kh.clientWidth/2;kh.scrollTop=sang?muc.y*ty-kh.clientHeight/2:0}
+ daMo=true;
+}
+// ---- Hồ sơ ----
+const ngan=document.getElementById('ngan'),nenMo=document.getElementById('nen-mo');
+const chip=i=>`<button class="chip" data-nguoi="${i}">${esc(P[i].ten)}</button>`;
+function hoSo(id){
+ const p=P[id],k=CON[id]||[],ae=p.cha?CON[p.cha].filter(i=>i!==id):[];
+ ngan.innerHTML=`<div class="hang"><h2 style="margin:0">${esc(p.ten)}</h2><button class="nut phu" data-lenh="dong">Đóng</button></div>
+ <div class="mo">Đời ${p.doi} · ${esc(p.gt||'chưa rõ giới tính')}</div>
+ ${p.vc?`<div class="the"><small>Vợ / chồng</small><br>${esc(p.vc)}</div>`:''}
+ ${p.ngay?`<div class="the"><small>Ngày giỗ / ngày mất (âm lịch)</small><br>${esc(p.ngay)}</div>`:''}
+ ${p.ghi?`<div class="the"><small>Ghi chú</small><br>${esc(p.ghi)}</div>`:''}
+ ${p.cha?`<h2>Cha / mẹ</h2>${chip(p.cha)}`:''}${ae.length?`<h2>Anh chị em (${ae.length})</h2>${ae.map(chip).join('')}`:''}${k.length?`<h2>Con (${k.length})</h2>${k.map(chip).join('')}`:''}
+ <div style="margin-top:14px"><button class="nut" data-cay="${id}">🌳 Xem đường về cụ tổ</button><button class="nut phu" data-form="con" data-id="${id}">➕ Thêm con</button><button class="nut phu" data-form="sua" data-id="${id}">✏️ Đề xuất sửa</button></div>`;
+ nenMo.style.display='flex';ngan.scrollTop=0;
+}
+function form(loai,id){
+ const p=P[id],s=loai==='sua';
+ ngan.innerHTML=`<h2>${s?'Đề xuất sửa':'Thêm con cho '+esc(p.ten)}</h2>
+ <label>Họ và tên<input id="f-ten" value="${s?esc(p.ten):'Nguyễn '}"></label>
+ <label>Giới tính<select id="f-gt"><option value="">Chưa rõ</option><option ${s&&p.gt==='Nam'?'selected':''}>Nam</option><option ${s&&p.gt==='Nữ'?'selected':''}>Nữ</option></select></label>
+ <label>Vợ / chồng<input id="f-vc" value="${s?esc(p.vc):''}"></label>
+ <label>Ngày giỗ / mất (âm lịch, ví dụ 30/10)<input id="f-ngay" value="${s?esc(p.ngay):''}"></label>
+ <label>Ghi chú<textarea id="f-ghi">${s?esc(p.ghi):''}</textarea></label>
+ <button class="nut" data-gui="${loai}" data-id="${id}">Gửi để duyệt</button><button class="nut phu" data-nguoi="${id}">Quay lại</button>`;
+}
+document.addEventListener('click',e=>{
+ if(e.target===nenMo){nenMo.style.display='none';return}
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.man){man=d.man;daMo=false;ve()}
+ else if(d.nguoi)hoSo(+d.nguoi);
+ else if(d.mo){const i=+d.mo;mo.has(i)?mo.delete(i):mo.add(i);sang=0;veCay()}
+ else if(d.cay){sang=+d.cay;for(let i=P[sang].cha;i;i=P[i].cha)mo.add(i);nenMo.style.display='none';man='cay';daMo=false;ve()}
+ else if(d.form)form(d.form,+d.id);
+ else if(d.gui){const v=i=>document.getElementById(i).value.trim();if(v('f-ten').split(/\s+/).length<2){alert('Cần nhập đủ họ và tên.');return}
+  lenh({a:'dexuat',d:{loai:d.gui,id:+d.id,ten:v('f-ten'),gt:v('f-gt'),vc:v('f-vc'),ngay:v('f-ngay'),ghi:v('f-ghi')}},()=>{nenMo.style.display='none';alert('Đã gửi. Người quản lý duyệt xong sẽ hiện trong cây.');ve()})}
+ else if(d.duyet)lenh({a:'duyet',id:d.duyet,dongY:true},ve);
+ else if(d.bo)lenh({a:'duyet',id:d.bo,dongY:false},ve);
+ else if(d.lenh==='tai')lenh({a:'tai'},()=>{ve();alert('Đã tải dữ liệu mới nhất.')});
+ else if(d.lenh==='thoat')thoat();
+ else if(d.lenh==='dong')nenMo.style.display='none';
+ else if(d.lenh==='to'){ty=Math.min(1.6,ty+.2);veCay()}
+ else if(d.lenh==='nho'){ty=Math.max(.2,ty-.2);veCay()}
+ else if(d.lenh==='het'){mo=new Set(Object.keys(P).map(Number));sang=0;veCay()}
+ else if(d.lenh==='gon'){moMacDinh();sang=0;daMo=false;veCay()}
+ else if(d.lenh==='in'){const cu=[new Set(mo),ty];mo=new Set(Object.keys(P).map(Number));sang=0;ty=1;veCay();
+  ty=Math.min(1,1500/document.querySelector('#khung svg').width.baseVal.value);veCay();window.print();[mo,ty]=cu;veCay()}
+});
+napDuLieu();moMacDinh();ve();
+if(S.ma)goi({a:'tai',ma:S.ma}).then(j=>{nhan(S.ma,j);if(nenMo.style.display!=='flex'&&man!=='tim'){ve()}}).catch(e=>{if(e.saiMa)thoat()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
