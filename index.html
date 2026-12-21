@@ -134,8 +134,8 @@ function ve(){
   <button class="nut" data-man="cay">🌳 Xem cây gia phả</button> <button class="nut phu" data-man="tim">🔍 Tìm người</button>
   <p><button class="nut phu" data-lenh="tai">🔄 Tải lại dữ liệu</button> <button class="nut phu" data-lenh="thoat">Đăng xuất</button></p>`;
  } else if(man==='cay'){
-  t.innerHTML=`<div class="cong-cu"><button class="nut phu" data-lenh="nho">➖ Nhỏ</button><button class="nut phu" data-lenh="to">➕ To</button><button class="nut phu" data-lenh="het">Mở hết</button><button class="nut phu" data-lenh="gon">Thu gọn</button><button class="nut" data-lenh="in">🖨️ In</button></div><div id="khung"></div><div class="mo cong-cu">Chạm vào tên để xem hồ sơ. Nút số dưới mỗi ô để mở con cháu. Vuốt để di chuyển.</div>`;
-  veCay();
+  t.innerHTML=`<div class="cong-cu"><button class="nut phu" data-lenh="het">Mở hết</button><button class="nut phu" data-lenh="gon">Thu gọn</button><button class="nut" data-lenh="in">🖨️ In</button></div><div id="khung"></div><div class="mo cong-cu">Chạm vào tên để xem hồ sơ. Nút số dưới mỗi ô để mở con cháu. Vuốt một ngón để di chuyển, chụm hoặc xoè hai ngón để thu nhỏ, phóng to.</div>`;
+  veCay();chumNgon(document.getElementById('khung'));
  } else if(man==='tim'){
   t.innerHTML=`<input id="o-tim" placeholder="Gõ tên, không cần dấu" autocomplete="off"><div id="ket-qua"></div>`;
   const loc=()=>{const q=boDau(document.getElementById('o-tim').value.trim());const ds=Object.values(P).filter(p=>boDau(p.ten+' '+p.vc).includes(q));
@@ -168,6 +168,27 @@ function veCay(){
  const muc=vt[sang]||(!daMo&&vt[goc().id]);
  if(muc){kh.scrollLeft=(muc.x+56)*ty-kh.clientWidth/2;kh.scrollTop=sang?muc.y*ty-kh.clientHeight/2:0}
  daMo=true;
+}
+// ---- Phóng to / thu nhỏ cây bằng hai ngón (máy tính: giữ Ctrl rồi lăn chuột) ----
+function phong(kh,moi,mx,my){
+ moi=Math.max(.2,Math.min(2,moi));
+ const ngoai=kh.firstElementChild,trong=ngoai.firstElementChild,r=kh.getBoundingClientRect(),x=mx-r.left,y=my-r.top;
+ const cx=(kh.scrollLeft+x-10)/ty,cy=(kh.scrollTop+y-10)/ty;
+ ty=moi;
+ ngoai.style.width=parseFloat(trong.style.width)*ty+20+'px';ngoai.style.height=parseFloat(trong.style.height)*ty+20+'px';
+ trong.style.transform=`scale(${ty})`;
+ kh.scrollLeft=cx*ty+10-x;kh.scrollTop=cy*ty+10-y;
+}
+function chumNgon(kh){
+ let cach=0,gx=0,gy=0;
+ const do2=t=>({d:Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2});
+ kh.addEventListener('touchstart',e=>{if(e.touches.length===2){const m=do2(e.touches);cach=m.d;gx=m.x;gy=m.y}},{passive:true});
+ kh.addEventListener('touchmove',e=>{if(e.touches.length!==2||!cach)return;e.preventDefault();const m=do2(e.touches);
+  phong(kh,ty*m.d/cach,gx,gy);kh.scrollLeft-=m.x-gx;kh.scrollTop-=m.y-gy;cach=m.d;gx=m.x;gy=m.y},{passive:false});
+ kh.addEventListener('touchend',e=>{if(e.touches.length<2)cach=0},{passive:true});
+ kh.addEventListener('touchcancel',()=>{cach=0},{passive:true});
+ kh.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();phong(kh,ty*Math.exp(-e.deltaY/300),e.clientX,e.clientY)},{passive:false});
+ kh.addEventListener('gesturestart',e=>e.preventDefault()); // iPhone: không cho phóng cả trang
 }
 // ---- Hồ sơ ----
 const ngan=document.getElementById('ngan'),nenMo=document.getElementById('nen-mo');
@@ -208,8 +229,6 @@ document.addEventListener('click',e=>{
  else if(d.lenh==='tai')lenh({a:'tai'},()=>{ve();alert('Đã tải dữ liệu mới nhất.')});
  else if(d.lenh==='thoat')thoat();
  else if(d.lenh==='dong')nenMo.style.display='none';
- else if(d.lenh==='to'){ty=Math.min(1.6,ty+.2);veCay()}
- else if(d.lenh==='nho'){ty=Math.max(.2,ty-.2);veCay()}
  else if(d.lenh==='het'){mo=new Set(Object.keys(P).map(Number));sang=0;veCay()}
  else if(d.lenh==='gon'){moMacDinh();sang=0;daMo=false;veCay()}
  else if(d.lenh==='in'){const cu=[new Set(mo),ty];mo=new Set(Object.keys(P).map(Number));sang=0;ty=1;veCay();
