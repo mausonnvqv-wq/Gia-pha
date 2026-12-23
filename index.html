@@ -36,6 +36,7 @@ nav button.chon{color:var(--do);font-weight:700}
 svg{position:absolute;left:0;top:0;pointer-events:none}
 #nen-mo{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:5}
 #ngan{background:var(--nen);width:100%;max-width:760px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
+.anh{display:block;max-width:100%;max-height:320px;margin:10px auto;border-radius:14px;border:2px solid var(--vang)}
 .chip{display:inline-block;background:#fff;border:1.5px solid var(--vang);border-radius:20px;padding:8px 12px;margin:3px;font:inherit;font-size:16px;cursor:pointer;color:var(--chu)}
 @page{size:A3 landscape;margin:8mm}
 @media print{header,nav,.cong-cu,#nen-mo,.mo-rong{display:none!important}body{padding:0;background:#fff}main{max-width:none;padding:0}#khung{overflow:visible;height:auto;border:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -113,9 +114,32 @@ function danhSachGio(){
  return ds.sort((a,b)=>a.con-b.con);
 }
 const theGio=g=>`<button class="the" data-nguoi="${g.id}"><div class="hang"><div><b>${esc(g.ten)}</b><br><small>${g.am} âm lịch · dương lịch ${g.dl.toLocaleDateString('vi-VN')}</small></div><span class="con">${g.con?'còn '+g.con+' ngày':'HÔM NAY'}</span></div></button>`;
+// ---- Ảnh ----
+const ANH={};
+async function hienAnh(img){
+ const t=img.dataset.tep;
+ try{ANH[t]=ANH[t]||'data:image/jpeg;base64,'+(await goi({a:'anh',ma:S.ma,tep:t})).anh;img.src=ANH[t]}
+ catch(e){img.alt='Chưa tải được ảnh'}
+}
+const theAnh=t=>`<img class="anh" data-tep="${esc(t)}" alt="Đang tải ảnh…">`;
+const napAnh=()=>document.querySelectorAll('img[data-tep]:not([src])').forEach(hienAnh);
+function thuNho(tep){return new Promise((ok,loi)=>{
+ const img=new Image(),url=URL.createObjectURL(tep);
+ img.onload=()=>{const k=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.82))};
+ img.onerror=()=>{URL.revokeObjectURL(url);loi(new Error('Không đọc được ảnh này. Hãy chọn ảnh JPG hoặc PNG.'))};
+ img.src=url})}
+document.addEventListener('change',async e=>{
+ if(e.target.id!=='f-anh'||!e.target.files[0])return;
+ const id=+e.target.dataset.id;let du;
+ try{du=await thuNho(e.target.files[0])}catch(err){alert(err.message);return}
+ ngan.innerHTML=`<h2>Ảnh của ${esc(P[id].ten)}</h2><img class="anh" id="xem-truoc" src="${du}" alt="Ảnh đã chọn"><button class="nut" data-guianh="${id}">${S.du.vai==='qt'?'Lưu ảnh':'Gửi để duyệt'}</button><button class="nut phu" data-nguoi="${id}">Quay lại</button>`;
+});
 // ---- Màn hình ----
 let man='nha',mo=new Set(),sang=0,ty=innerWidth<600?.75:1,daMo=false;
 const MAN={nha:['🏠','Trang chủ'],cay:['🌳','Cây'],tim:['🔍','Tìm người'],gio:['🕯️','Ngày giỗ'],duyet:['✅','Duyệt']};
+const choDuyet=()=>deXuat.length+((S.du&&S.du.anhCho)||[]).length;
 function moMacDinh(){mo=new Set(Object.values(P).filter(p=>p.doi<4).map(p=>p.id))}
 function ve(){
  if(!S.du){nav.innerHTML='';nav.style.display='none';
@@ -124,7 +148,7 @@ function ve(){
    try{nhan(ma,await goi({a:'tai',ma}));moMacDinh();ve()}catch(err){bao.textContent=err.message}};
   return}
  nav.style.display='flex';
- nav.innerHTML=Object.entries(MAN).filter(([k])=>k!=='duyet'||S.du.vai==='qt').map(([k,[i,t]])=>`<button data-man="${k}" class="${k===man?'chon':''}"><b>${i}</b>${t}${k==='duyet'&&deXuat.length?' ('+deXuat.length+')':''}</button>`).join('');
+ nav.innerHTML=Object.entries(MAN).filter(([k])=>k!=='duyet'||S.du.vai==='qt').map(([k,[i,t]])=>`<button data-man="${k}" class="${k===man?'chon':''}"><b>${i}</b>${t}${k==='duyet'&&choDuyet()?' ('+choDuyet()+')':''}</button>`).join('');
  const t=document.getElementById('trang');
  if(man==='nha'){
   const g=danhSachGio(),n=Object.values(P);
@@ -144,7 +168,8 @@ function ve(){
  } else if(man==='gio'){
   t.innerHTML=`<h2>Ngày giỗ, tính theo âm lịch</h2>`+danhSachGio().map(theGio).join('');
  } else {
-  t.innerHTML=`<h2>Đề xuất chờ duyệt</h2><div class="mo">Bấm Duyệt thì mới vào cây.</div>`+(deXuat.length?deXuat.map(d=>`<div class="the"><b>${d.loai==='con'?'Thêm con cho ':'Sửa '}${esc(P[d.id].ten)}</b><br>${esc(d.ten)}${d.gt?' · '+esc(d.gt):''}${d.vc?' · vợ/chồng: '+esc(d.vc):''}${d.ngay?' · mất/giỗ '+esc(d.ngay):''}${d.ghi?'<br><small>'+esc(d.ghi)+'</small>':''}<br><button class="nut" data-duyet="${esc(d.ma)}">Duyệt</button><button class="nut phu" data-bo="${esc(d.ma)}">Bỏ</button></div>`).join(''):'<div class="the">Chưa có đề xuất nào.</div>');
+  t.innerHTML=`<h2>Đề xuất chờ duyệt</h2><div class="mo">Bấm Duyệt thì mới vào cây.</div>`+(deXuat.length?deXuat.map(d=>`<div class="the"><b>${d.loai==='con'?'Thêm con cho ':'Sửa '}${esc(P[d.id].ten)}</b><br>${esc(d.ten)}${d.gt?' · '+esc(d.gt):''}${d.vc?' · vợ/chồng: '+esc(d.vc):''}${d.ngay?' · mất/giỗ '+esc(d.ngay):''}${d.ghi?'<br><small>'+esc(d.ghi)+'</small>':''}<br><button class="nut" data-duyet="${esc(d.ma)}">Duyệt</button><button class="nut phu" data-bo="${esc(d.ma)}">Bỏ</button></div>`).join(''):'')+((S.du.anhCho||[]).map(a=>`<div class="the"><b>Ảnh cho ${esc(P[a.id]?P[a.id].ten:'?')}</b>${theAnh(a.tep)}<button class="nut" data-duyetanh="${esc(a.tep)}">Duyệt</button><button class="nut phu" data-boanh="${esc(a.tep)}">Bỏ</button></div>`).join(''))+(choDuyet()?'':'<div class="the">Chưa có đề xuất nào.</div>');
+  napAnh();
  }
  window.scrollTo(0,0);
 }
@@ -197,12 +222,13 @@ function hoSo(id){
  const p=P[id],k=CON[id]||[],ae=p.cha?CON[p.cha].filter(i=>i!==id):[];
  ngan.innerHTML=`<div class="hang"><h2 style="margin:0">${esc(p.ten)}</h2><button class="nut phu" data-lenh="dong">Đóng</button></div>
  <div class="mo">Đời ${p.doi} · ${esc(p.gt||'chưa rõ giới tính')}</div>
+ ${S.du.coAnh?(S.du.coAnh[id]?theAnh(S.du.coAnh[id]):'')+`<label class="nut phu" style="display:inline-block;cursor:pointer">📷 ${S.du.coAnh[id]?'Đổi ảnh':'Thêm ảnh'}<input id="f-anh" data-id="${id}" type="file" accept="image/*" hidden></label>`+(S.du.coAnh[id]&&S.du.vai==='qt'?`<button class="nut phu" data-xoaanh="${id}">Xoá ảnh</button>`:''):''}
  ${p.vc?`<div class="the"><small>Vợ / chồng</small><br>${esc(p.vc)}</div>`:''}
  ${p.ngay?`<div class="the"><small>Ngày giỗ / ngày mất (âm lịch)</small><br>${esc(p.ngay)}</div>`:''}
  ${p.ghi?`<div class="the"><small>Ghi chú</small><br>${esc(p.ghi)}</div>`:''}
  ${p.cha?`<h2>Cha / mẹ</h2>${chip(p.cha)}`:''}${ae.length?`<h2>Anh chị em (${ae.length})</h2>${ae.map(chip).join('')}`:''}${k.length?`<h2>Con (${k.length})</h2>${k.map(chip).join('')}`:''}
  <div style="margin-top:14px"><button class="nut" data-cay="${id}">🌳 Xem đường về cụ tổ</button><button class="nut phu" data-form="con" data-id="${id}">➕ Thêm con</button><button class="nut phu" data-form="sua" data-id="${id}">✏️ Đề xuất sửa</button></div>`;
- nenMo.style.display='flex';ngan.scrollTop=0;
+ nenMo.style.display='flex';ngan.scrollTop=0;napAnh();
 }
 function form(loai,id){
  const p=P[id],s=loai==='sua';
@@ -226,6 +252,11 @@ document.addEventListener('click',e=>{
   lenh({a:'dexuat',d:{loai:d.gui,id:+d.id,ten:v('f-ten'),gt:v('f-gt'),vc:v('f-vc'),ngay:v('f-ngay'),ghi:v('f-ghi')}},()=>{nenMo.style.display='none';alert('Đã gửi. Người quản lý duyệt xong sẽ hiện trong cây.');ve()})}
  else if(d.duyet)lenh({a:'duyet',id:d.duyet,dongY:true},ve);
  else if(d.bo)lenh({a:'duyet',id:d.bo,dongY:false},ve);
+ else if(d.guianh){const src=document.getElementById('xem-truoc').src;b.textContent='Đang gửi…';
+  lenh({a:'guiAnh',id:+d.guianh,anh:src.split(',')[1]},()=>{ve();hoSo(+d.guianh);if(S.du.vai!=='qt')alert('Đã gửi ảnh. Người quản lý duyệt xong sẽ hiện.')})}
+ else if(d.duyetanh)lenh({a:'duyetAnh',tep:d.duyetanh,dongY:true},ve);
+ else if(d.boanh)lenh({a:'duyetAnh',tep:d.boanh,dongY:false},ve);
+ else if(d.xoaanh){if(confirm('Xoá ảnh này?'))lenh({a:'xoaAnh',id:+d.xoaanh},()=>{ve();hoSo(+d.xoaanh)})}
  else if(d.lenh==='tai')lenh({a:'tai'},()=>{ve();alert('Đã tải dữ liệu mới nhất.')});
  else if(d.lenh==='thoat')thoat();
  else if(d.lenh==='dong')nenMo.style.display='none';
